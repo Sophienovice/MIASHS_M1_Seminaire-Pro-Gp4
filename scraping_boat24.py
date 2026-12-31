@@ -12,13 +12,15 @@ import time
 
 
 # URL de base du site
-base_url = "https://www.boatshop24.com/boats-for-sale/page-{}/"
+base_url = "https://www.boat24.com/fr/bateauxdoccasion/?page={}"
 
 results = []
-page = 1
+page_url = 0
+
 
 while True : 
-    url = base_url.format(page)
+    url = base_url.format(page_url)
+    num_page = (page_url // 20) + 1
 
     # Envoi d'une requête HTTP pour récupérer le contenu de la page
     response = requests.get(url)
@@ -26,21 +28,17 @@ while True :
     response.encoding = "utf-8"    
 
     # Vérifier si la page existe
-    # Code 200 signifie que la page existe, sinon fin de la pagination
+    # Code 200 signifie que la page existe, sinon erreur pendant le scraping.
     # Code 200 = OK (page trouvée)
-    # La derniere page est 250 (le 31/12/2026). Dans l'onglet Network, la page 251 renvoie un vrai statut HTTP 404. 
     if response.status_code != 200:
-        # Fin de la pagination
-        print("l'URL n'existe pas, fin de la pagination.")
+        print(f"Erreur HTTP {response.status_code}, arrêt du script.")
         break  
-    
+
 
     # Parser le contenu HTML
     # Permet de lire et de comprendre la structure du HTML : les balises, les attributs, les titres, les paragraphes, etc.
     soup = BeautifulSoup(response.text, 'html.parser')
 
-
-    
 
     """
     Les codes pour récuperer les infos choisies sur une page commencent ici
@@ -56,11 +54,22 @@ while True :
     Fin des codes pour récuperer les infos sur une page.
     """
     
-    print(f"Page {page} traitée. Pause avant la page suivante.")
-    # Attendre avant de continuer
-    time.sleep(5)
     
-    page += 1
+    # Vérifier s'il existe un bouton "Next"
+    next_page = soup.find("a", class_="pagination__next")
+    
+    if not next_page:
+        print(f"Fin de la pagination (Page {num_page}). Fin du scraping.")
+        break
+    
+    else:
+        # Attendre avant de continuer
+        print(f"Page {num_page} traitée. Pause avant la suivante...")
+        time.sleep(5)
+
+        page_url += 20
+    
+    
     
 
 
